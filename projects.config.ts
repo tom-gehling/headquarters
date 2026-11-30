@@ -1,89 +1,71 @@
 /**
- * Every project HQ tracks. Add a project by adding an entry; every field except
- * slug/name/stage is optional, and a missing field just hides that check.
+ * HQ finds projects by itself:
+ *   - GitHub: your own repos pushed in the last `maxAgeDays` days
+ *     (not forks, archived, template or excluded repos)
+ *   - Stripe: active products (a product joins a repo when its `metadata.app`
+ *     or its name matches the repo name; otherwise it becomes its own project)
+ * and then matches each project to its Vercel, Sentry and Supabase project by name.
  *
- * Stripe MRR is attributed to a project when the subscription's or price's
- * `metadata.app` equals the slug, or its product id is listed in `stripeProductIds`.
+ * This file is only for the things that can't be found that way.
  */
-export type Stage = "live" | "preview" | "building" | "testflight" | "parked";
 
-export type ProjectConfig = {
+export type Stage = "live" | "preview" | "testflight" | "building" | "parked";
+export type Source = "github" | "stripe" | "manual";
+
+export type Project = {
+  /** Lowercase key, e.g. the repo name. Use this in overrides and Stripe `metadata.app`. */
   slug: string;
   name: string;
   stage: Stage;
-  kind: "web" | "mobile" | "web + mobile";
-  /** Public URL checked for uptime. */
+  sources: Source[];
+  description?: string;
+  /** Public URL checked for uptime. Found from Vercel's production domain or the repo's website field. */
   url?: string;
-  /** Path appended to url for the uptime check (default "/"). */
   healthPath?: string;
-  /** Vercel project name or id (team tg-development). */
   vercelProject?: string;
-  /** GitHub repo, owner/name. Latest workflow run per workflow on the default branch. */
-  githubRepo?: string;
+  githubRepo?: string; // owner/name
   githubBranch?: string;
-  /** Sentry project slug (org tom-gehling-apps). */
+  pushedAt?: string;
   sentryProject?: string;
-  /** Supabase project ref. */
   supabaseRef?: string;
-  stripeProductIds?: string[];
-  /** Income Stripe can't see yet (App Store, client care plans), in minor units (cents). */
+  supabaseStatus?: string;
+  stripeProductIds: string[];
+  /** Income Stripe can't see (App Store, client care plans), in cents per month. */
   manualMrr?: { amount: number; currency: string; note?: string };
 };
 
-export const projects: ProjectConfig[] = [
-  {
-    slug: "firefly-maze",
-    name: "Firefly Maze",
-    stage: "preview",
-    kind: "web",
-    url: "https://firefly-maze.tomgehling.com",
-    vercelProject: "firefly-maze",
-    githubRepo: "tom-gehling/firefly-maze",
-    sentryProject: "firefly-maze",
-    supabaseRef: "pzyrlvetaxzqqkksjehz",
-  },
-  {
-    slug: "tagtally",
-    name: "TagTally",
-    stage: "building",
-    kind: "web + mobile",
-    url: "https://tagtally.tomgehling.com",
-    vercelProject: "tagtally",
-    githubRepo: "tom-gehling/tagtally",
-    sentryProject: "tagtally",
-    supabaseRef: "lejstyesebzbjsbpkaiq",
-  },
-  {
-    slug: "lockin",
-    name: "LockIn",
-    stage: "testflight",
-    kind: "mobile",
-    githubRepo: "tom-gehling/LockInApp",
-    supabaseRef: "axntmdjlzedhbwijulwt",
-  },
+export type Override = Partial<Omit<Project, "slug" | "sources" | "stripeProductIds">> & {
+  /** Leave the project off the dashboard. */
+  hide?: boolean;
+  stripeProductIds?: string[];
+};
+
+export const discovery = {
+  githubOwner: "tom-gehling",
+  /** Repos not pushed to in this many days are ignored. */
+  maxAgeDays: Number(process.env.HQ_MAX_AGE_DAYS || 120),
+  /** No push in this many days and no MRR → shown as "Parked". */
+  parkedAfterDays: 30,
+  /** Never shown or queried. Matched case-insensitively against repo and product names. */
+  exclude: [/weekly\s*-?\s*fifty/i, /^headquarters$/i, /^tom-gehling$/i, /^app-factory-template$/i],
+};
+
+/** Keyed by slug (repo name, lowercase). Anything set here wins over what was discovered. */
+export const overrides: Record<string, Override> = {
+  lockinapp: { name: "LockIn", stage: "testflight" },
+  "firefly-maze": { stage: "preview" },
+  tagtally: { name: "TagTally" },
+  animaldex: { name: "AnimalDex" },
+  venueloyalty: { name: "Venue Loyalty" },
+};
+
+/** Projects with no repo or Stripe product yet. */
+export const extraProjects: (Override & { slug: string; name: string })[] = [
   {
     slug: "exercise-testing",
     name: "Stagewise",
     stage: "preview",
-    kind: "web",
     url: "https://exercise-testing.tomgehling.com",
-    vercelProject: "exercise-testing",
-    supabaseRef: "bvsfmtswygkmhnxkiged",
-  },
-  {
-    slug: "venue-loyalty",
-    name: "Venue Loyalty",
-    stage: "building",
-    kind: "web",
-    githubRepo: "tom-gehling/venueLoyalty",
-  },
-  {
-    slug: "animaldex",
-    name: "AnimalDex",
-    stage: "parked",
-    kind: "mobile",
-    githubRepo: "tom-gehling/animalDex",
-    supabaseRef: "mkbwafvjhecidrirvdnr",
   },
 ];
 

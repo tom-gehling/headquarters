@@ -3,11 +3,10 @@ import { aggregate, attributeToProject, subscriptionMrr, type StripeSubscription
 import { summariseRuns } from "@/lib/sources/github";
 import { supabaseStatus } from "@/lib/sources/supabase";
 import { overallLevel } from "@/lib/health-level";
-import type { ProjectConfig } from "@/projects.config";
 
-const list: ProjectConfig[] = [
-  { slug: "alpha", name: "Alpha", stage: "live", kind: "web", stripeProductIds: ["prod_A"] },
-  { slug: "beta", name: "Beta", stage: "live", kind: "web" },
+const list = [
+  { slug: "alpha", stripeProductIds: ["prod_A"] },
+  { slug: "betaapp", stripeProductIds: [] },
 ];
 
 function sub(partial: Partial<StripeSubscription> & { price?: Partial<StripeSubscription["items"]["data"][0]["price"]>; quantity?: number }): StripeSubscription {
@@ -66,8 +65,9 @@ describe("subscriptionMrr", () => {
 
 describe("attribution and aggregate", () => {
   it("attributes by subscription metadata, price metadata, then product id", () => {
-    expect(attributeToProject(sub({ metadata: { app: "beta" } }), list)).toBe("beta");
-    expect(attributeToProject(sub({ price: { metadata: { app: "beta" } } }), list)).toBe("beta");
+    expect(attributeToProject(sub({ metadata: { app: "betaapp" } }), list)).toBe("betaapp");
+    expect(attributeToProject(sub({ metadata: { app: "Beta" } }), list)).toBe("betaapp");
+    expect(attributeToProject(sub({ price: { metadata: { app: "betaapp" } } }), list)).toBe("betaapp");
     expect(attributeToProject(sub({ price: { product: "prod_A" } }), list)).toBe("alpha");
     expect(attributeToProject(sub({ metadata: { app: "unknown" } }), list)).toBe("_other");
   });
@@ -79,14 +79,14 @@ describe("attribution and aggregate", () => {
         sub({ status: "past_due", metadata: { app: "alpha" } }),
         sub({ status: "trialing", metadata: { app: "alpha" } }),
         sub({ status: "canceled", metadata: { app: "alpha" } }),
-        sub({ currency: "usd", metadata: { app: "beta" } }),
+        sub({ currency: "usd", metadata: { app: "betaapp" } }),
       ],
       list,
     );
     expect(r.activeSubscriptions).toBe(3);
     expect(r.trialing).toBe(1);
     expect(r.byProject.alpha).toEqual({ aud: 2000 });
-    expect(r.byProject.beta).toEqual({ usd: 1000 });
+    expect(r.byProject.betaapp).toEqual({ usd: 1000 });
     expect(r.total).toEqual({ aud: 2000, usd: 1000 });
   });
 });

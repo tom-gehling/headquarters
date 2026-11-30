@@ -1,4 +1,4 @@
-import type { ProjectConfig } from "@/projects.config";
+import type { Project } from "@/projects.config";
 import { type Check, failed, fetchJson, noToken, notConfigured, timeAgo } from "./types";
 
 type Run = {
@@ -11,7 +11,7 @@ type Run = {
 };
 
 /** Latest completed run of each workflow on the branch; any failure makes the project "failing". */
-export async function checkGithub(p: ProjectConfig): Promise<Check> {
+export async function checkGithub(p: Project): Promise<Check> {
   if (!p.githubRepo) return notConfigured("GitHub repo");
   const token = process.env.GITHUB_TOKEN;
   if (!token) return noToken("GITHUB_TOKEN");

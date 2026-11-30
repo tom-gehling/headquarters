@@ -1,22 +1,16 @@
-import type { ProjectConfig } from "@/projects.config";
-import { type Check, failed, fetchJson, noToken, notConfigured } from "./types";
+import type { Project } from "@/projects.config";
+import { type Check, noToken, notConfigured } from "./types";
 
-export async function checkSupabase(p: ProjectConfig): Promise<Check> {
+/** Status comes from the one account-wide project list fetched during discovery. */
+export function checkSupabase(p: Project): Check {
+  if (!process.env.SUPABASE_ACCESS_TOKEN) return p.supabaseRef ? noToken("SUPABASE_ACCESS_TOKEN") : notConfigured("Supabase project");
   if (!p.supabaseRef) return notConfigured("Supabase project");
-  const token = process.env.SUPABASE_ACCESS_TOKEN;
-  if (!token) return noToken("SUPABASE_ACCESS_TOKEN");
-  try {
-    const { data } = await fetchJson<{ status: string; name: string }>(
-      `https://api.supabase.com/v1/projects/${p.supabaseRef}`,
-      { headers: { Authorization: `Bearer ${token}` } },
-    );
-    return supabaseStatus(data.status, p, `https://supabase.com/dashboard/project/${p.supabaseRef}`);
-  } catch (err) {
-    return failed("Supabase", err);
-  }
+  const href = `https://supabase.com/dashboard/project/${p.supabaseRef}`;
+  if (!p.supabaseStatus) return { level: "warning", label: "Not found", detail: `No Supabase project ${p.supabaseRef} in this account`, href };
+  return supabaseStatus(p.supabaseStatus, p, href);
 }
 
-export function supabaseStatus(status: string, p: Pick<ProjectConfig, "stage">, href?: string): Check {
+export function supabaseStatus(status: string, p: Pick<Project, "stage">, href?: string): Check {
   if (status === "ACTIVE_HEALTHY") return { level: "good", label: "Healthy", href };
   if (status === "INACTIVE" || status === "PAUSING") {
     // A paused database only matters once real users depend on it.

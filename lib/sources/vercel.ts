@@ -1,9 +1,9 @@
-import type { ProjectConfig } from "@/projects.config";
+import type { Project } from "@/projects.config";
 import { type Check, failed, fetchJson, noToken, notConfigured, timeAgo } from "./types";
 
 type Deployment = { uid: string; url: string; state?: string; readyState?: string; createdAt: number };
 
-export async function checkVercel(p: ProjectConfig): Promise<Check> {
+export async function checkVercel(p: Project): Promise<Check> {
   if (!p.vercelProject) return notConfigured("Vercel project");
   const token = process.env.VERCEL_TOKEN;
   if (!token) return noToken("VERCEL_TOKEN");

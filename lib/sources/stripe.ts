@@ -1,4 +1,5 @@
-import { projects, type ProjectConfig } from "@/projects.config";
+import type { Project } from "@/projects.config";
+import { sameName } from "../discovery";
 
 /**
  * MRR from Stripe subscriptions. Uses the factory's Stripe account only
@@ -79,20 +80,24 @@ function coupons(sub: StripeSubscription): Coupon[] {
   return out;
 }
 
-export function attributeToProject(sub: StripeSubscription, list: ProjectConfig[] = projects): string {
-  const slugs = new Set(list.map((p) => p.slug));
-  const fromMeta = sub.metadata?.app;
-  if (fromMeta && slugs.has(fromMeta)) return fromMeta;
+type Attributable = Pick<Project, "slug" | "stripeProductIds">;
+
+/** Subscription metadata.app → price metadata.app → the project that owns the product. */
+export function attributeToProject(sub: StripeSubscription, list: Attributable[]): string {
+  const byApp = (app?: string) => (app ? list.find((p) => p.slug === app.toLowerCase() || sameName(app, p.slug)) : undefined);
+  const fromSub = byApp(sub.metadata?.app);
+  if (fromSub) return fromSub.slug;
   for (const { price } of sub.items.data) {
-    if (price.metadata?.app && slugs.has(price.metadata.app)) return price.metadata.app;
+    const fromPrice = byApp(price.metadata?.app);
+    if (fromPrice) return fromPrice.slug;
     const productId = typeof price.product === "string" ? price.product : price.product.id;
-    const match = list.find((p) => p.stripeProductIds?.includes(productId));
+    const match = list.find((p) => p.stripeProductIds.includes(productId));
     if (match) return match.slug;
   }
   return "_other";
 }
 
-export function aggregate(subs: StripeSubscription[], list: ProjectConfig[] = projects) {
+export function aggregate(subs: StripeSubscription[], list: Attributable[]) {
   const byProject: Record<string, MrrByCurrency> = {};
   const total: MrrByCurrency = {};
   let activeSubscriptions = 0;
@@ -116,7 +121,7 @@ export function aggregate(subs: StripeSubscription[], list: ProjectConfig[] = pr
   return { byProject, total, activeSubscriptions, trialing, skippedItems };
 }
 
-export async function fetchMrr(): Promise<MrrResult> {
+export async function fetchMrr(list: Attributable[]): Promise<MrrResult> {
   const key = process.env.STRIPE_API_KEY;
   if (!key) return { ok: false, reason: "no-token" };
   const subs: StripeSubscription[] = [];
@@ -146,6 +151,6 @@ export async function fetchMrr(): Promise<MrrResult> {
     ok: true,
     testMode: /^(sk|rk)_test_/.test(key),
     truncated,
-    ...aggregate(subs),
+    ...aggregate(subs, list),
   };
 }

@@ -1,7 +1,7 @@
-import type { ProjectConfig } from "@/projects.config";
+import type { Project } from "@/projects.config";
 import { type Check, notConfigured } from "./types";
 
-export async function checkUptime(p: ProjectConfig): Promise<Check> {
+export async function checkUptime(p: Project): Promise<Check> {
   if (!p.url) return notConfigured("Public URL");
   const target = new URL(p.healthPath ?? "/", p.url).toString();
   const started = performance.now();

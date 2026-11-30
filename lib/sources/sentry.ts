@@ -1,8 +1,8 @@
-import type { ProjectConfig } from "@/projects.config";
+import type { Project } from "@/projects.config";
 import { type Check, failed, fetchJson, noToken, notConfigured } from "./types";
 
 /** Unresolved issues seen in the last 24 hours. */
-export async function checkSentry(p: ProjectConfig): Promise<Check & { count?: number }> {
+export async function checkSentry(p: Project): Promise<Check & { count?: number }> {
   if (!p.sentryProject) return notConfigured("Sentry project");
   const token = process.env.SENTRY_TOKEN;
   if (!token) return noToken("SENTRY_TOKEN");

@@ -1,34 +1,25 @@
 @import "tailwindcss";
 
-/* Neutral chrome + the fixed status palette from the dataviz reference. */
+/* Dark only. Neutral chrome + the fixed status palette from the dataviz reference. */
 @theme {
   --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
-  --color-page: #f9f9f9;
-  --color-surface: #ffffff;
-  --color-ink: #191919;
-  --color-muted: #666666;
-  --color-line: #e7e7e7;
-  --color-accent: #2a6df4;
+  --color-page: #0b0b0b;
+  --color-surface: #191919;
+  --color-raised: #222222;
+  --color-ink: #efefef;
+  --color-muted: #9c9c9c;
+  --color-line: #303030;
+  --color-accent: #6b9bff;
   --color-good: #0aac23;
   --color-warning: #fbb315;
   --color-serious: #f18a59;
   --color-critical: #dc3c3d;
-  --color-idle: #9c9c9c;
-  --color-good-text: #006c10;
+  --color-idle: #474747;
+  --color-good-text: #53c556;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-page: #0b0b0b;
-    --color-surface: #191919;
-    --color-ink: #efefef;
-    --color-muted: #9c9c9c;
-    --color-line: #303030;
-    --color-accent: #6b9bff;
-    --color-idle: #666666;
-    --color-good-text: #53c556;
-    --color-critical: #f06263;
-  }
+:root {
+  color-scheme: dark;
 }
 
 .tabular {
